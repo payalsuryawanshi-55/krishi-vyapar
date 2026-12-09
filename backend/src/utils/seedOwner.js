@@ -3,9 +3,15 @@ const env = require('../config/env');
 const User = require('../models/User');
 
 const seedOwner = async () => {
+  const isProd = env.NODE_ENV === 'production';
   const name = process.env.SEED_OWNER_NAME || 'Krishi Vyapar Owner';
-  const mobile = process.env.SEED_OWNER_MOBILE || '9876543210';
-  const password = process.env.SEED_OWNER_PASSWORD || 'Owner@123';
+  const mobile = process.env.SEED_OWNER_MOBILE || (isProd ? '' : '9876543210');
+  const password = process.env.SEED_OWNER_PASSWORD || (isProd ? '' : 'Owner@123');
+
+  if (!mobile || !password) {
+    console.error('SEED_OWNER_MOBILE and SEED_OWNER_PASSWORD must be set in production.');
+    process.exit(1);
+  }
 
   try {
     await mongoose.connect(env.MONGO_URI);
