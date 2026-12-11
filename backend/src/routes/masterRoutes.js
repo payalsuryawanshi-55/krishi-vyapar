@@ -27,5 +27,6 @@ router.put('/settings', authorize('owner'), masterController.updateSettings);
 
 router.get('/users', authorize('owner'), masterController.listUsers);
 router.post('/users', authorize('owner'), masterController.createEmployee);
+router.put('/users/:id', authorize('owner'), masterController.updateUser);
 
 module.exports = router;

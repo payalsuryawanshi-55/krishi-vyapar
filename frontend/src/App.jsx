@@ -13,6 +13,7 @@ import PurchasesPage from './pages/PurchasesPage';
 import AdvancesPaymentsPage from './pages/AdvancesPaymentsPage';
 import InventorySalesPage from './pages/InventorySalesPage';
 import ExpensesSettingsPage from './pages/ExpensesSettingsPage';
+import UsersPage from './pages/UsersPage';
 
 function App() {
   const dispatch = useDispatch();
@@ -40,6 +41,7 @@ function App() {
             <Route path="/sales" element={<InventorySalesPage mode="sales" />} />
             <Route path="/expenses" element={<ExpensesSettingsPage mode="expenses" />} />
             <Route path="/settings" element={<ExpensesSettingsPage mode="settings" />} />
+            <Route path="/users" element={<UsersPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

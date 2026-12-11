@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -23,7 +23,19 @@ import { useLanguage } from '../hooks/useLanguage';
 
 const AppLayout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const { language, t, toggleLanguage } = useLanguage();
@@ -39,6 +51,7 @@ const AppLayout = () => {
     { to: '/sales', label: t.sales, icon: TrendingUp },
     { to: '/expenses', label: t.expenses, icon: Receipt },
     { to: '/settings', label: t.settings, icon: Settings },
+    ...(user?.role === 'owner' ? [{ to: '/users', label: 'Users', icon: Users }] : []),
   ];
 
   const handleLogout = async () => {
@@ -138,7 +151,7 @@ const AppLayout = () => {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <header className="sticky top-0 z-30 flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3 lg:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -166,6 +179,13 @@ const AppLayout = () => {
         </header>
 
         <main className="flex-1 p-4 lg:p-6">
+          {!isOnline && (
+            <div className="mb-4 rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm font-medium text-amber-900">
+              {language === 'hi'
+                ? 'आप ऑफ़लाइन हैं — कृपया इंटरनेट कनेक्शन जांचें। लेनदेन सहेजने के लिए इंटरनेट आवश्यक है।'
+                : 'You are offline — please check your internet connection. Internet is required to save transactions.'}
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

@@ -3,8 +3,12 @@ import { Plus, Search, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../services/api';
 import { formatINR } from '../utils/currency';
+import { useLanguage } from '../hooks/useLanguage';
+import HistoricalFilters from '../components/HistoricalFilters';
 
 const FarmersPage = () => {
+  const { t } = useLanguage();
+  const [ledgerFilters, setLedgerFilters] = useState({ financialYear: '', startDate: '', endDate: '' });
   const [farmers, setFarmers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -28,6 +32,10 @@ const FarmersPage = () => {
     fetchFarmers();
   }, [search]);
 
+  useEffect(() => {
+    api.get('/master/seasons').then((res) => setSeasons(res.data.data.seasons || [])).catch(() => {});
+  }, []);
+
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
@@ -41,9 +49,14 @@ const FarmersPage = () => {
     }
   };
 
-  const viewLedger = async (id) => {
+  const viewLedger = async (id, activeFilters = ledgerFilters) => {
     try {
-      const { data } = await api.get(`/farmers/${id}/ledger`);
+      const params = new URLSearchParams();
+      if (activeFilters.financialYear) params.set('financialYear', activeFilters.financialYear);
+      if (activeFilters.seasonId) params.set('seasonId', activeFilters.seasonId);
+      if (activeFilters.startDate) params.set('startDate', activeFilters.startDate);
+      if (activeFilters.endDate) params.set('endDate', activeFilters.endDate);
+      const { data } = await api.get(`/farmers/${id}/ledger?${params.toString()}`);
       setLedgerData(data.data);
     } catch {
       toast.error('Failed to load ledger');
@@ -53,12 +66,12 @@ const FarmersPage = () => {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-slate-900">Farmers</h2>
+        <h2 className="text-xl font-bold text-slate-900">{t.farmers}</h2>
         <button
           onClick={() => setShowForm(!showForm)}
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
         >
-          <Plus className="h-4 w-4" /> Add Farmer
+          <Plus className="h-4 w-4" /> {t.addFarmer}
         </button>
       </div>
 
@@ -130,6 +143,13 @@ const FarmersPage = () => {
               </div>
               <button onClick={() => setLedgerData(null)} className="text-sm font-medium text-slate-500 hover:text-slate-800">Close</button>
             </div>
+            <HistoricalFilters
+              filters={ledgerFilters}
+              seasons={seasons}
+              showSeason={true}
+              onChange={(next) => { setLedgerFilters(next); viewLedger(ledgerData.farmer._id, next); }}
+              onReset={() => { const empty = { financialYear: '', seasonId: '', startDate: '', endDate: '' }; setLedgerFilters(empty); viewLedger(ledgerData.farmer._id, empty); }}
+            />
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50">
                 <tr>

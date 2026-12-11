@@ -8,9 +8,24 @@ const InventoryBatch = require('../models/InventoryBatch');
 const BusinessSettings = require('../models/BusinessSettings');
 const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
+const { buildDateRangeQuery } = require('../utils/dateFilter');
 
-const getDashboardSummary = async (_req, res, next) => {
+const getDashboardSummary = async (req, res, next) => {
   try {
+    const { startDate, endDate, financialYear, seasonId } = req.query;
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+
+    const purchaseMatch = { status: 'confirmed' };
+    if (dateRange) purchaseMatch.purchaseDate = dateRange;
+    if (seasonId) purchaseMatch.season = new (require('mongoose').Types.ObjectId)(seasonId);
+
+    const advanceMatch = dateRange ? { date: dateRange } : {};
+    const paymentMatch = dateRange ? { paymentDate: dateRange } : {};
+    const saleMatch = {};
+    if (dateRange) saleMatch.saleDate = dateRange;
+    if (seasonId) saleMatch.season = new (require('mongoose').Types.ObjectId)(seasonId);
+    const expenseMatch = dateRange ? { date: dateRange } : {};
+
     const [
       totalFarmers,
       purchaseAgg,
@@ -24,19 +39,23 @@ const getDashboardSummary = async (_req, res, next) => {
     ] = await Promise.all([
       Farmer.countDocuments({ isActive: true }),
       Purchase.aggregate([
-        { $match: { status: 'confirmed' } },
+        { $match: purchaseMatch },
         { $group: { _id: null, count: { $sum: 1 }, totalPaise: { $sum: '$grossAmountPaise' } } },
       ]),
       Advance.aggregate([
+        { $match: advanceMatch },
         { $group: { _id: null, totalPaise: { $sum: '$amountPaise' } } },
       ]),
       Payment.aggregate([
+        { $match: paymentMatch },
         { $group: { _id: null, totalPaise: { $sum: '$amountPaise' } } },
       ]),
       Sale.aggregate([
+        { $match: saleMatch },
         { $group: { _id: null, count: { $sum: 1 }, totalPaise: { $sum: '$netSaleAmountPaise' } } },
       ]),
       Expense.aggregate([
+        { $match: expenseMatch },
         { $group: { _id: null, totalPaise: { $sum: '$amountPaise' } } },
       ]),
       InventoryBatch.aggregate([
@@ -116,9 +135,16 @@ const downloadPurchasePdf = async (req, res, next) => {
       .lean();
     if (!purchase) return next(new ApiError(404, 'Purchase not found'));
 
+    const path = require('path');
+    const fs = require('fs');
     const PDFDocument = require('pdfkit');
     const settings = (await BusinessSettings.findOne().lean()) || {};
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    const fontPath = path.join(__dirname, '../assets/fonts/NotoSansDevanagari.ttf');
+    if (fs.existsSync(fontPath)) {
+      doc.registerFont('Devanagari', fontPath);
+      doc.font('Devanagari');
+    }
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(

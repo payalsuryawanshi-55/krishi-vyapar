@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import api from '../services/api';
 import { formatINR } from '../utils/currency';
+import { useLanguage } from '../hooks/useLanguage';
 
 const ExpensesSettingsPage = ({ mode = 'expenses' }) => {
+  const { t } = useLanguage();
   const [expenses, setExpenses] = useState([]);
   const [expForm, setExpForm] = useState({ category: 'Transportation', amount: '', paymentMode: 'Cash', description: '' });
   const [settings, setSettings] = useState({ businessName: '', address: '', mobile: '', defaultRateDeduction: '2' });

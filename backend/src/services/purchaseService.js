@@ -17,6 +17,7 @@ const calculatePurchaseFigures = ({
   grossWeight,
   tareWeight = 0,
   quantityDeduction = 0,
+  weightUnit = 'quintal',
   referenceRate,
   rateDeduction = 0,
   advanceAdjusted = 0,
@@ -41,7 +42,9 @@ const calculatePurchaseFigures = ({
   }
 
   const finalRatePaise = referenceRatePaise - rateDeductionPaise;
-  const grossAmountPaise = multiplyPaise(finalRatePaise, finalPayableQuantity);
+  // Rates are per quintal (100 kg); convert kg quantity to quintals when calculating amount
+  const billableQuintals = weightUnit === 'kg' ? finalPayableQuantity / 100 : finalPayableQuantity;
+  const grossAmountPaise = multiplyPaise(finalRatePaise, billableQuintals);
 
   const advanceAdjustedPaise = toPaise(advanceAdjusted);
   const amountPaidPaise = toPaise(amountPaid);

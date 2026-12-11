@@ -150,15 +150,66 @@ const listUsers = async (_req, res, next) => {
 
 const createEmployee = async (req, res, next) => {
   try {
-    const { name, mobile, password, permissions = [] } = req.body;
+    const { name, mobile, password, role = 'employee', permissions = [] } = req.body;
+    const assignedRole = role === 'owner' ? 'owner' : 'employee';
     const user = await User.create({
       name,
       mobile,
       passwordHash: password,
-      role: 'employee',
-      permissions,
+      role: assignedRole,
+      permissions: assignedRole === 'owner' ? ['*'] : permissions,
     });
-    res.status(201).json(new ApiResponse(201, { user: { id: user._id, name: user.name, mobile: user.mobile, role: user.role, permissions: user.permissions } }, 'Employee created'));
+    res.status(201).json(
+      new ApiResponse(
+        201,
+        {
+          user: {
+            id: user._id,
+            name: user.name,
+            mobile: user.mobile,
+            role: user.role,
+            permissions: user.permissions,
+            isActive: user.isActive,
+          },
+        },
+        'User created'
+      )
+    );
+  } catch (e) { next(e); }
+};
+
+const updateUser = async (req, res, next) => {
+  try {
+    const { name, role, permissions, isActive } = req.body;
+    const target = await User.findById(req.params.id);
+    if (!target) return next(new ApiError(404, 'User not found'));
+
+    // Prevent deactivating or demoting the last active owner
+    if (target.role === 'owner' && (isActive === false || (role && role !== 'owner'))) {
+      const activeOwners = await User.countDocuments({ role: 'owner', isActive: true });
+      if (activeOwners <= 1) {
+        return next(new ApiError(400, 'Cannot deactivate or demote the last active owner'));
+      }
+    }
+
+    if (name !== undefined) target.name = name;
+    if (role !== undefined) target.role = role === 'owner' ? 'owner' : 'employee';
+    if (permissions !== undefined) target.permissions = permissions;
+    if (isActive !== undefined) target.isActive = isActive;
+    await target.save();
+
+    res.status(200).json(
+      new ApiResponse(200, {
+        user: {
+          id: target._id,
+          name: target.name,
+          mobile: target.mobile,
+          role: target.role,
+          permissions: target.permissions,
+          isActive: target.isActive,
+        },
+      }, 'User updated')
+    );
   } catch (e) { next(e); }
 };
 
@@ -169,5 +220,5 @@ module.exports = {
   listBuyers, createBuyer,
   listMandis, createMandi,
   getSettings, updateSettings,
-  listUsers, createEmployee,
+  listUsers, createEmployee, updateUser,
 };

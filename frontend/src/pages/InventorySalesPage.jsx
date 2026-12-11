@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import api from '../services/api';
 import { formatINR } from '../utils/currency';
+import { useLanguage } from '../hooks/useLanguage';
 
 const InventorySalesPage = ({ mode = 'inventory' }) => {
+  const { t } = useLanguage();
   const [batches, setBatches] = useState([]);
   const [sales, setSales] = useState([]);
   const [buyers, setBuyers] = useState([]);

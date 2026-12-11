@@ -3,8 +3,15 @@ import { FileDown, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../services/api';
 import { formatINR } from '../utils/currency';
+import { useLanguage } from '../hooks/useLanguage';
+import HistoricalFilters from '../components/HistoricalFilters';
+import ShareBillModal from '../components/ShareBillModal';
+import { buildPurchaseMessage } from '../utils/shareBill';
 
 const PurchasesPage = () => {
+  const { language, t } = useLanguage();
+  const [shareModal, setShareModal] = useState(null);
+  const [filters, setFilters] = useState({ financialYear: '', seasonId: '', startDate: '', endDate: '' });
   const [purchases, setPurchases] = useState([]);
   const [farmers, setFarmers] = useState([]);
   const [crops, setCrops] = useState([]);
@@ -23,10 +30,15 @@ const PurchasesPage = () => {
     paymentMode: 'Cash',
   });
 
-  const loadAll = async () => {
+  const loadAll = async (activeFilters = filters) => {
     try {
+      const params = new URLSearchParams();
+      if (activeFilters.financialYear) params.set('financialYear', activeFilters.financialYear);
+      if (activeFilters.seasonId) params.set('seasonId', activeFilters.seasonId);
+      if (activeFilters.startDate) params.set('startDate', activeFilters.startDate);
+      if (activeFilters.endDate) params.set('endDate', activeFilters.endDate);
       const [pRes, fRes, cRes, sRes] = await Promise.all([
-        api.get('/transactions/purchases'),
+        api.get(`/transactions/purchases?${params.toString()}`),
         api.get('/farmers?limit=100'),
         api.get('/master/crops'),
         api.get('/master/seasons'),
@@ -44,16 +56,19 @@ const PurchasesPage = () => {
     loadAll();
   }, []);
 
-  // Live preview calculation
+  // Live preview calculation (matches backend purchaseService.js)
+  const selectedCrop = crops.find((c) => c._id === form.cropId);
+  const weightUnit = selectedCrop?.unit || 'quintal';
   const grossW = Number(form.grossWeight || 0);
   const tareW = Number(form.tareWeight || 0);
   const qtyDed = Number(form.quantityDeduction || 0);
   const netW = Math.max(0, grossW - tareW);
   const finalQty = Math.max(0, netW - qtyDed);
+  const billableQuintals = weightUnit === 'kg' ? finalQty / 100 : finalQty;
   const refRate = Number(form.referenceRate || 0);
   const rateDed = Number(form.rateDeduction || 0);
   const finalRate = Math.max(0, refRate - rateDed);
-  const grossAmt = finalQty * finalRate;
+  const grossAmt = billableQuintals * finalRate;
   const remaining = Math.max(0, grossAmt - Number(form.advanceAdjusted || 0) - Number(form.amountPaid || 0));
 
   const handleCreate = async (e) => {
@@ -77,13 +92,15 @@ const PurchasesPage = () => {
   };
 
   const shareWhatsApp = (p) => {
-    const text = `Krishi Vyapar Receipt ${p.purchaseNumber}%0AFarmer: ${p.farmer?.name}%0ACrop: ${p.crop?.name} (${p.finalPayableQuantity} ${p.weightUnit})%0AAmount: ₹${(p.grossAmountPaise / 100).toFixed(2)}%0ARemaining Payable: ₹${(p.remainingPayablePaise / 100).toFixed(2)}`;
-    window.open(`https://wa.me/91${p.farmer?.mobile}?text=${text}`, '_blank', 'noopener,noreferrer');
+    setShareModal({
+      mobile: p.farmer?.mobile,
+      message: buildPurchaseMessage(p, 'कृषि व्यापार', language),
+    });
   };
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-slate-900">Crop Purchases</h2>
+      <h2 className="text-xl font-bold text-slate-900">{t.cropPurchases}</h2>
 
       <form onSubmit={handleCreate} className="rounded-xl bg-white p-5 border border-slate-200 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -128,7 +145,40 @@ const PurchasesPage = () => {
         </div>
       </form>
 
-      <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
+      <HistoricalFilters
+        filters={filters}
+        seasons={seasons}
+        onChange={(next) => { setFilters(next); loadAll(next); }}
+        onReset={() => { const empty = { financialYear: '', seasonId: '', startDate: '', endDate: '' }; setFilters(empty); loadAll(empty); }}
+      />
+
+      {/* Mobile Cards */}
+      <div className="md:hidden space-y-3">
+        {purchases.map((p) => (
+          <div key={p._id} className="rounded-xl bg-white p-4 border border-slate-200 space-y-2 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-emerald-700">{p.purchaseNumber}</span>
+              <span className="text-xs text-slate-500">{new Date(p.purchaseDate).toLocaleDateString('en-IN')}</span>
+            </div>
+            <div className="font-medium text-slate-900">{p.farmer?.name} — {p.crop?.name} ({p.finalPayableQuantity} {p.weightUnit})</div>
+            <div className="flex justify-between text-xs">
+              <span>{t.grossAmt}: <b>{formatINR(p.grossAmountPaise)}</b></span>
+              <span className="text-red-600">{t.remaining}: <b>{formatINR(p.remainingPayablePaise)}</b></span>
+            </div>
+            <div className="flex gap-4 pt-1 border-t border-slate-100">
+              <a href={`/api/reports/purchases/${p._id}/pdf`} target="_blank" rel="noreferrer" className="text-blue-600 inline-flex items-center gap-1 text-xs font-medium">
+                <FileDown className="h-4 w-4" /> PDF
+              </a>
+              <button type="button" onClick={() => shareWhatsApp(p)} className="text-emerald-600 inline-flex items-center gap-1 text-xs font-medium">
+                <MessageCircle className="h-4 w-4" /> WhatsApp
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-xl bg-white border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead className="bg-slate-50 border-b">
             <tr>
@@ -163,6 +213,15 @@ const PurchasesPage = () => {
           </tbody>
         </table>
       </div>
+
+      {shareModal && (
+        <ShareBillModal
+          mobile={shareModal.mobile}
+          initialMessage={shareModal.message}
+          lang={language}
+          onClose={() => setShareModal(null)}
+        />
+      )}
     </div>
   );
 };

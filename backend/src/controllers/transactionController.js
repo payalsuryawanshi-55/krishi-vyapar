@@ -8,6 +8,7 @@ const StockMovement = require('../models/StockMovement');
 const ApiResponse = require('../utils/ApiResponse');
 const { toPaise } = require('../utils/money');
 const { generateSequenceId } = require('../utils/idGenerator');
+const { buildDateRangeQuery } = require('../utils/dateFilter');
 const advanceService = require('../services/advanceService');
 const purchaseService = require('../services/purchaseService');
 const paymentService = require('../services/paymentService');
@@ -16,7 +17,11 @@ const saleService = require('../services/saleService');
 // Advances
 const listAdvances = async (req, res, next) => {
   try {
-    const query = req.query.farmerId ? { farmer: req.query.farmerId } : {};
+    const { farmerId, startDate, endDate, financialYear } = req.query;
+    const query = {};
+    if (farmerId) query.farmer = farmerId;
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+    if (dateRange) query.date = dateRange;
     const advances = await Advance.find(query)
       .populate('farmer', 'farmerId name mobile village')
       .sort({ date: -1 })
@@ -35,7 +40,12 @@ const createAdvance = async (req, res, next) => {
 // Purchases
 const listPurchases = async (req, res, next) => {
   try {
-    const query = req.query.farmerId ? { farmer: req.query.farmerId } : {};
+    const { farmerId, seasonId, startDate, endDate, financialYear } = req.query;
+    const query = {};
+    if (farmerId) query.farmer = farmerId;
+    if (seasonId) query.season = seasonId;
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+    if (dateRange) query.purchaseDate = dateRange;
     const purchases = await Purchase.find(query)
       .populate('farmer', 'farmerId name mobile village')
       .populate('crop', 'name localName unit')
@@ -56,7 +66,11 @@ const createPurchase = async (req, res, next) => {
 // Payments
 const listPayments = async (req, res, next) => {
   try {
-    const query = req.query.farmerId ? { farmer: req.query.farmerId } : {};
+    const { farmerId, startDate, endDate, financialYear } = req.query;
+    const query = {};
+    if (farmerId) query.farmer = farmerId;
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+    if (dateRange) query.paymentDate = dateRange;
     const payments = await Payment.find(query)
       .populate('farmer', 'farmerId name mobile')
       .sort({ paymentDate: -1 })
@@ -98,9 +112,14 @@ const listStockMovements = async (_req, res, next) => {
 };
 
 // Sales
-const listSales = async (_req, res, next) => {
+const listSales = async (req, res, next) => {
   try {
-    const sales = await Sale.find()
+    const { seasonId, startDate, endDate, financialYear } = req.query;
+    const query = {};
+    if (seasonId) query.season = seasonId;
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+    if (dateRange) query.saleDate = dateRange;
+    const sales = await Sale.find(query)
       .populate('buyer', 'buyerId name businessName mobile')
       .populate('mandi', 'name location')
       .populate('crop', 'name unit')

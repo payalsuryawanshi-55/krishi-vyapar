@@ -17,6 +17,25 @@ const formatUser = (user) => ({
   lastLoginAt: user.lastLoginAt,
 });
 
+const register = async ({ name, mobile, password }) => {
+  const existing = await User.findOne({ mobile });
+  if (existing) {
+    throw new ApiError(409, 'Mobile number is already registered');
+  }
+
+  const user = await User.create({
+    name,
+    mobile,
+    passwordHash: password,
+    role: 'owner',
+    permissions: ['*'],
+    isActive: true,
+  });
+
+  const token = signToken(user._id);
+  return { token, user: formatUser(user) };
+};
+
 const login = async ({ mobile, password }) => {
   const user = await User.findOne({ mobile }).select('+passwordHash');
   if (!user || !user.isActive) {
@@ -52,6 +71,7 @@ const changePassword = async (userId, { currentPassword, newPassword }) => {
 };
 
 module.exports = {
+  register,
   login,
   changePassword,
   formatUser,

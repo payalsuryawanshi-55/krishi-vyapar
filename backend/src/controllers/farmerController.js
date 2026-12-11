@@ -1,8 +1,10 @@
 const Farmer = require('../models/Farmer');
 const FarmerLedger = require('../models/FarmerLedger');
+const Purchase = require('../models/Purchase');
 const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
 const { generateSequenceId } = require('../utils/idGenerator');
+const { buildDateRangeQuery } = require('../utils/dateFilter');
 
 const listFarmers = async (req, res, next) => {
   try {
@@ -77,12 +79,13 @@ const getFarmerLedger = async (req, res, next) => {
     const farmer = await Farmer.findById(req.params.id).lean();
     if (!farmer) return next(new ApiError(404, 'Farmer not found'));
 
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, financialYear, seasonId } = req.query;
     const query = { farmer: farmer._id };
-    if (startDate || endDate) {
-      query.date = {};
-      if (startDate) query.date.$gte = new Date(startDate);
-      if (endDate) query.date.$lte = new Date(endDate);
+    const dateRange = buildDateRangeQuery({ startDate, endDate, financialYear });
+    if (dateRange) query.date = dateRange;
+    if (seasonId) {
+      const seasonPurchases = await Purchase.find({ farmer: farmer._id, season: seasonId }, { _id: 1 }).lean();
+      query.referenceId = { $in: seasonPurchases.map((p) => p._id) };
     }
 
     const entries = await FarmerLedger.find(query).sort({ date: 1, createdAt: 1 }).lean();

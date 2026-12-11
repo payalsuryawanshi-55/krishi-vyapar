@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-const savedLang = localStorage.getItem('kv_lang') || 'en';
+const savedLang = localStorage.getItem('kv_lang') || 'hi';
 
 const uiSlice = createSlice({
   name: 'ui',

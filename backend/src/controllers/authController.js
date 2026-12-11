@@ -1,6 +1,15 @@
 const ApiResponse = require('../utils/ApiResponse');
 const authService = require('../services/authService');
 
+const register = async (req, res, next) => {
+  try {
+    const result = await authService.register(req.body);
+    res.status(201).json(new ApiResponse(201, result, 'Account created successfully'));
+  } catch (error) {
+    next(error);
+  }
+};
+
 const login = async (req, res, next) => {
   try {
     const result = await authService.login(req.body);
@@ -30,6 +39,7 @@ const changePassword = async (req, res, next) => {
 };
 
 module.exports = {
+  register,
   login,
   logout,
   getMe,

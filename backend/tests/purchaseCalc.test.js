@@ -76,4 +76,47 @@ describe('Purchase Financial Calculation Engine', () => {
       })
     ).toThrow();
   });
+
+  test('6. Converts kg to quintal accurately (1000 kg gross, 20 kg tare, 10 kg ded @ ₹2500/qtl)', () => {
+    const res = calculatePurchaseFigures({
+      grossWeight: 1000,
+      tareWeight: 20,
+      quantityDeduction: 10,
+      weightUnit: 'kg',
+      referenceRate: 2500,
+      rateDeduction: 0,
+      advanceAdjusted: 5000,
+      amountPaid: 10000,
+    });
+    expect(res.netWeight).toBe(980);
+    expect(res.finalPayableQuantity).toBe(970);
+    expect(res.grossAmountPaise).toBe(2425000); // ₹24,250.00
+    expect(res.remainingPayablePaise).toBe(925000); // ₹9,250.00
+    expect(res.paymentStatus).toBe('Partial');
+  });
+
+  test('7. Equivalent quintal input (9.7 qtl) produces the exact same amount as 970 kg', () => {
+    const res = calculatePurchaseFigures({
+      grossWeight: 10,
+      tareWeight: 0.2,
+      quantityDeduction: 0.1,
+      weightUnit: 'quintal',
+      referenceRate: 2500,
+      rateDeduction: 0,
+      advanceAdjusted: 5000,
+      amountPaid: 10000,
+    });
+    expect(res.finalPayableQuantity).toBe(9.7);
+    expect(res.grossAmountPaise).toBe(2425000); // ₹24,250.00
+    expect(res.remainingPayablePaise).toBe(925000); // ₹9,250.00
+  });
+
+  test('8. Rejects negative quantities and negative rates', () => {
+    expect(() =>
+      calculatePurchaseFigures({ grossWeight: -10, referenceRate: 2500 })
+    ).toThrow();
+    expect(() =>
+      calculatePurchaseFigures({ grossWeight: 10, referenceRate: -100 })
+    ).toThrow();
+  });
 });
