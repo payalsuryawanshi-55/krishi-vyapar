@@ -6,7 +6,7 @@ const { loginSchema, changePasswordSchema } = require('../validators/authValidat
 
 const router = express.Router();
 
-// Public registration disabled for production security; owners are created via seed:owner or Owner-only /api/master/users
+// Public registration disabled for production security
 router.post('/login', validate(loginSchema), authController.login);
 router.post('/logout', protect, authController.logout);
 router.get('/me', protect, authController.getMe);
