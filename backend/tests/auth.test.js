@@ -25,13 +25,13 @@ describe('Auth & Health API', () => {
     expect(res.body.success).toBe(false);
   });
 
-  test('POST /api/auth/register validates payload', async () => {
+  test('POST /api/auth/register is disabled (404)', async () => {
     const res = await request(app).post('/api/auth/register').send({
-      name: 'A',
-      mobile: '12345',
-      password: '123',
+      name: 'Test Owner',
+      mobile: '9876543211',
+      password: 'password123',
     });
-    expect(res.statusCode).toBe(400);
+    expect(res.statusCode).toBe(404);
   });
 
   test('POST /api/master/users rejects unauthenticated requests (401)', async () => {

@@ -2,6 +2,27 @@
  * Builds a MongoDB date range query from startDate, endDate, and/or Indian financialYear (e.g. "2025-26").
  * Uses IST (+05:30) boundaries so Indian midnight transactions are never excluded.
  */
+const parseDate = (dateString, time) => {
+  if (typeof dateString !== 'string') return null;
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+  if (!match) return null;
+
+  const [, year, month, day] = match;
+  const validationDate = new Date(`${dateString}T00:00:00.000Z`);
+  if (
+    Number.isNaN(validationDate.getTime())
+    || validationDate.getUTCFullYear() !== Number(year)
+    || validationDate.getUTCMonth() + 1 !== Number(month)
+    || validationDate.getUTCDate() !== Number(day)
+  ) {
+    return null;
+  }
+
+  const date = new Date(`${dateString}T${time}+05:30`);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 const buildDateRangeQuery = ({ startDate, endDate, financialYear } = {}) => {
   const range = {};
 
@@ -12,15 +33,15 @@ const buildDateRangeQuery = ({ startDate, endDate, financialYear } = {}) => {
   }
 
   if (startDate) {
-    const s = new Date(`${startDate}T00:00:00.000+05:30`);
-    if (!Number.isNaN(s.getTime())) {
+    const s = parseDate(startDate, '00:00:00.000');
+    if (s) {
       range.$gte = s;
     }
   }
 
   if (endDate) {
-    const e = new Date(`${endDate}T23:59:59.999+05:30`);
-    if (!Number.isNaN(e.getTime())) {
+    const e = parseDate(endDate, '23:59:59.999');
+    if (e) {
       range.$lte = e;
     }
   }

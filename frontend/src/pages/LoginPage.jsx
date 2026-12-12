@@ -169,19 +169,10 @@ const LoginPage = () => {
             </button>
           </form>
 
-          <div className="mt-5 text-center text-sm text-slate-600">
-            {isRegister
-              ? language === 'hi' ? 'पहले से खाता है?' : 'Already have an account?'
-              : language === 'hi' ? 'नया खाता बनाना चाहते हैं?' : "Don't have an account?"}{' '}
-            <button
-              type="button"
-              onClick={toggleMode}
-              className="font-semibold text-emerald-600 hover:underline"
-            >
-              {isRegister
-                ? language === 'hi' ? 'लॉगिन करें' : 'Sign In'
-                : language === 'hi' ? 'नया खाता बनाएं' : 'Create Account'}
-            </button>
+          <div className="mt-5 text-center text-xs text-slate-500">
+            {language === 'hi'
+              ? 'केवल अधिकृत मालिक और स्टाफ के लिए।'
+              : 'Authorized owner & staff access only.'}
           </div>
         </div>
       </div>

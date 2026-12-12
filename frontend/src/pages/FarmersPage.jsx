@@ -38,6 +38,18 @@ const FarmersPage = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+
+    const requiredTextFields = ['name', 'mobile', 'village', 'district'];
+    const hasBlankRequiredField = requiredTextFields.some(
+      (field) =>
+        typeof form[field] !== 'string' || form[field].trim() === ''
+    );
+
+    if (hasBlankRequiredField) {
+      toast.error('Error registering farmer');
+      return;
+    }
+
     try {
       await api.post('/farmers', form);
       toast.success('Farmer registered');

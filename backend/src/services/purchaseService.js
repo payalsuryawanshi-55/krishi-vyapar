@@ -10,6 +10,19 @@ const { toPaise, multiplyPaise } = require('../utils/money');
 const { generateSequenceId } = require('../utils/idGenerator');
 const { appendLedgerEntry } = require('./ledgerService');
 
+const assertFiniteNumeric = (value, fieldName) => {
+  const isFiniteNumber =
+    typeof value === 'number'
+      ? Number.isFinite(value)
+      : typeof value === 'string'
+        && value.trim() !== ''
+        && Number.isFinite(Number(value));
+
+  if (!isFiniteNumber) {
+    throw new ApiError(400, `${fieldName} must be a finite number`);
+  }
+};
+
 /**
  * Pure calculation helper — used by both backend service and unit tests.
  */
@@ -23,6 +36,14 @@ const calculatePurchaseFigures = ({
   advanceAdjusted = 0,
   amountPaid = 0,
 }) => {
+  assertFiniteNumeric(grossWeight, 'Gross weight');
+  assertFiniteNumeric(tareWeight, 'Tare weight');
+  assertFiniteNumeric(quantityDeduction, 'Quantity deduction');
+  assertFiniteNumeric(referenceRate, 'Reference rate');
+  assertFiniteNumeric(rateDeduction, 'Rate deduction');
+  assertFiniteNumeric(advanceAdjusted, 'Advance adjusted');
+  assertFiniteNumeric(amountPaid, 'Amount paid');
+
   if (grossWeight <= 0) throw new ApiError(400, 'Gross weight must be positive');
   if (tareWeight < 0 || tareWeight >= grossWeight) {
     throw new ApiError(400, 'Tare weight must be >= 0 and less than gross weight');

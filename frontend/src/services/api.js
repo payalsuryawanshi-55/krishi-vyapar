@@ -1,5 +1,11 @@
 import axios from 'axios';
 
+let unauthorizedHandler = null;
+
+export const setUnauthorizedHandler = (handler) => {
+  unauthorizedHandler = handler;
+};
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: {
@@ -20,6 +26,13 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('kv_token');
+      if (unauthorizedHandler) {
+        try {
+          unauthorizedHandler();
+        } catch (handlerError) {
+          console.error('Unauthorized handler failed', handlerError);
+        }
+      }
     }
     return Promise.reject(error);
   }

@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../features/auth/authSlice';
+import authReducer, { clearAuthentication } from '../features/auth/authSlice';
+import { setUnauthorizedHandler } from '../services/api';
 import uiReducer from './uiSlice';
 
 export const store = configureStore({
@@ -7,4 +8,8 @@ export const store = configureStore({
     auth: authReducer,
     ui: uiReducer,
   },
+});
+
+setUnauthorizedHandler(() => {
+  store.dispatch(clearAuthentication());
 });
