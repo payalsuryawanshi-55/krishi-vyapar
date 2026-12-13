@@ -18,9 +18,19 @@ const app = express();
 app.use(helmet());
 
 // CORS
+const allowedOrigins = [
+  env.CLIENT_URL.replace(/\/+$/, ''),
+  'https://krishi-vyapar-gray.vercel.app',
+  'http://localhost:5173',
+];
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   })
 );
