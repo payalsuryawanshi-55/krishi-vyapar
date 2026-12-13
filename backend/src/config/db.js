@@ -7,7 +7,8 @@ const connectDB = async () => {
     if (env.MONGO_URI.startsWith('mongodb+srv://')) {
       dns.setServers(['8.8.8.8', '1.1.1.1']);
     }
-    const conn = await mongoose.connect(env.MONGO_URI);
+    const options = env.NODE_ENV === 'production' ? { dbName: 'krishi_vyapar_production' } : {};
+    const conn = await mongoose.connect(env.MONGO_URI, options);
     console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
     return conn;
   } catch (error) {
